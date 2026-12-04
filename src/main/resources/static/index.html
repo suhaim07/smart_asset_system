@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Asset Warranty, Service &amp; Maintenance Management System</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+
+  <!-- ======================== AUTHENTICATION VIEW ======================== -->
+  <section id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-badge">SA</div>
+        <div>
+          <h1>Smart Asset Manager</h1>
+          <p>Warranty, Service &amp; Maintenance Platform</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button id="tab-login" class="auth-tab active" onclick="switchAuthMode('login')">Sign In</button>
+        <button id="tab-register" class="auth-tab" onclick="switchAuthMode('register')">Create Account</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="login-email" class="form-control" required placeholder="alex@smartasset.com">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="login-password" class="form-control" required placeholder="Enter your password">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Sign In to My Account</button>
+
+        <div class="demo-box">
+          <div>
+            <strong>Demo Account:</strong><br>
+            <code>alex@smartasset.com</code> / <code>demo1234</code>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="fillDemoLogin()">Auto-Fill</button>
+        </div>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="hidden" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input type="text" id="reg-name" class="form-control" required placeholder="e.g. Priya Sharma">
+        </div>
+        <div class="form-group">
+          <label>Email Address *</label>
+          <input type="email" id="reg-email" class="form-control" required placeholder="priya@example.com">
+        </div>
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="text" id="reg-phone" class="form-control" placeholder="+1 (555) 000-0000">
+        </div>
+        <div class="form-group">
+          <label>Password (min 6 characters) *</label>
+          <input type="password" id="reg-password" class="form-control" required minlength="6" placeholder="Create a secure password">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Register &amp; Open Dashboard</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ======================== MAIN APPLICATION SHELL ======================== -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="nav-brand">
+          <div class="brand-badge" style="width:34px;height:34px;font-size:14px;">SA</div>
+          <span>Smart Asset System</span>
+        </div>
+
+        <nav class="nav-links">
+          <button class="nav-btn active" data-view="dashboard" onclick="navigate('dashboard')">Dashboard &amp; Reports</button>
+          <button class="nav-btn" data-view="assets" onclick="navigate('assets')">Products &amp; Assets</button>
+          <button class="nav-btn" data-view="warranties" onclick="navigate('warranties')">Warranties &amp; Claims</button>
+          <button class="nav-btn" data-view="services" onclick="navigate('services')">Service History</button>
+          <button class="nav-btn" data-view="maintenance" onclick="navigate('maintenance')">Maintenance Reminders</button>
+        </nav>
+
+        <div class="user-bar">
+          <div class="user-pill">
+            <span id="user-display-name">User</span>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="logout()">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+
+      <!-- 1. DASHBOARD & REPORTS VIEW -->
+      <section id="view-dashboard" class="view-section">
+        <div class="page-header">
+          <div>
+            <h2>Dashboard &amp; Reports</h2>
+            <p>Live warranty status, upcoming service &amp; maintenance reminders, and spending overview.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-secondary" onclick="exportAssetsCsv()">Export CSV Report</button>
+            <button class="btn btn-secondary" onclick="window.print()">Print Report</button>
+            <button class="btn btn-primary" onclick="openAssetModal()">+ Register Product</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Registered Assets</div>
+            <div class="kpi-value" id="kpi-total-assets">0</div>
+            <div class="kpi-sub" id="kpi-asset-value">0.00 total purchase value</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Active Warranties</div>
+            <div class="kpi-value" style="color:var(--success);" id="kpi-active-warranties">0</div>
+            <div class="kpi-sub" id="kpi-expiring-warranties">0 expiring within 30 days</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Maintenance Alerts</div>
+            <div class="kpi-value" style="color:var(--warning);" id="kpi-due-maint">0</div>
+            <div class="kpi-sub">Due soon or overdue tasks</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Service Spend &amp; Claims</div>
+            <div class="kpi-value" style="color:var(--primary);" id="kpi-service-spend">0.00</div>
+            <div class="kpi-sub" id="kpi-open-claims">0 open warranty claims</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Automated Reminders Panel -->
+          <div class="card">
+            <div class="card-title">
+              <span>Automated Reminders &amp; Expiry Alerts</span>
+              <span class="badge badge-warning" id="alerts-count-badge">0 Alerts</span>
+            </div>
+            <div id="dashboard-alerts-list"></div>
+          </div>
+
+          <!-- Reports: Category & Warranty Breakdown -->
+          <div class="card">
+            <div class="card-title">
+              <span>Asset &amp; Warranty Analytics Report</span>
+            </div>
+            <div id="dashboard-reports-panel"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">
+              <span>Recent Service &amp; Maintenance History</span>
+              <button class="btn btn-secondary btn-sm" onclick="navigate('services')">View All</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Date</th><th>Product</th><th>Service Type</th><th>Cost</th></tr>
+                </thead>
+                <tbody id="dash-recent-services"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>Recent Warranty Claims</span>
+              <button class="btn btn-secondary btn-sm" onclick="navigate('warranties')">View All</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Claim #</th><th>Product</th><th>Status</th><th>Date</th></tr>
+                </thead>
+                <tbody id="dash-recent-claims"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. PRODUCTS & ASSETS VIEW -->
+      <section id="view-assets" class="view-section hidden">
+        <div class="page-header">
+          <div>
+            <h2>Products &amp; Assets</h2>
+            <p>Manage registered products, purchase details, bills, and warranty documents.</p>
+          </div>
+          <button class="btn btn-primary" onclick="openAssetModal()">+ Register New Product</button>
+        </div>
+
+        <div class="card">
+          <div class="toolbar">
+            <input type="text" id="asset-search" class="form-control search-input" placeholder="Search by product name, brand, serial #, or vendor..." oninput="renderAssetsTable()">
+            <select id="asset-category-filter" class="form-control" style="width:180px;" onchange="renderAssetsTable()">
+              <option value="ALL">All Categories</option>
+              <option value="Smartphone">Smartphone</option>
+              <option value="Laptop">Laptop</option>
+              <option value="Home Appliance">Home Appliance</option>
+              <option value="Vehicle">Vehicle</option>
+              <option value="Electronics">Electronics</option>
+              <option value="Other">Other</option>
+            </select>
+            <select id="asset-warranty-filter" class="form-control" style="width:180px;" onchange="renderAssetsTable()">
+              <option value="ALL">All Warranty Status</option>
+              <option value="ACTIVE">Active</option>
+              <option value="EXPIRING_SOON">Expiring Soon</option>
+              <option value="EXPIRED">Expired</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Product / Asset</th>
+                  <th>Category</th>
+                  <th>Serial #</th>
+                  <th>Purchase Date &amp; Price</th>
+                  <th>Warranty Remaining</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="assets-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. WARRANTIES & CLAIMS VIEW -->
+      <section id="view-warranties" class="view-section hidden">
+        <div class="page-header">
+          <div>
+            <h2>Warranty Validity &amp; Claim Assistance</h2>
+            <p>Check remaining warranty periods, access stored purchase bills, and track warranty claims.</p>
+          </div>
+          <button class="btn btn-primary" onclick="openClaimModal()">+ File Warranty Claim</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Warranty Coverage Checker</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Warranty Provider</th>
+                  <th>Expiry Date</th>
+                  <th>Remaining Period</th>
+                  <th>Status</th>
+                  <th style="text-align:right;">Claim Assistance</th>
+                </tr>
+              </thead>
+              <tbody id="warranty-checker-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Warranty Claim Records</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Claim #</th>
+                  <th>Product &amp; Serial</th>
+                  <th>Claim Date</th>
+                  <th>Service Center</th>
+                  <th>Issue</th>
+                  <th>Status</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="claims-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. SERVICE HISTORY VIEW -->
+      <section id="view-services" class="view-section hidden">
+        <div class="page-header">
+          <div>
+            <h2>Service &amp; Repair History</h2>
+            <p>Complete log of repairs, periodic servicing, parts replaced, and service costs.</p>
+          </div>
+          <button class="btn btn-primary" onclick="openServiceModal()">+ Log Service Record</button>
+        </div>
+
+        <div class="card">
+          <div class="toolbar">
+            <select id="service-asset-filter" class="form-control" style="max-width:300px;" onchange="renderServicesTable()">
+              <option value="ALL">Filter by Product: All Assets</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Product</th>
+                  <th>Service Type</th>
+                  <th>Service Center / Technician</th>
+                  <th>Parts &amp; Notes</th>
+                  <th>Cost</th>
+                  <th style="text-align:right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="services-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. MAINTENANCE SCHEDULES & REMINDERS VIEW -->
+      <section id="view-maintenance" class="view-section hidden">
+        <div class="page-header">
+          <div>
+            <h2>Maintenance Schedules &amp; Reminders</h2>
+            <p>Customize periodic activities (oil replacement, chain lubrication, filter cleaning, servicing) and track due dates.</p>
+          </div>
+          <button class="btn btn-primary" onclick="openMaintenanceModal()">+ New Maintenance Schedule</button>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Task &amp; Product</th>
+                  <th>Interval</th>
+                  <th>Last Completed</th>
+                  <th>Next Due Date</th>
+                  <th>Priority</th>
+                  <th>Reminder Status</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="maintenance-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ======================== MODALS ======================== -->
+
+  <!-- ADD / EDIT ASSET MODAL -->
+  <div id="modal-asset" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-asset-title">Register Product / Asset</h3>
+        <button class="close-btn" onclick="closeModal('modal-asset')">&times;</button>
+      </div>
+      <form id="asset-form" onsubmit="saveAsset(event)">
+        <input type="hidden" id="asset-id">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Product Name *</label>
+            <input type="text" id="asset-name" class="form-control" required placeholder="e.g. MacBook Pro 14">
+          </div>
+          <div class="form-group">
+            <label>Category *</label>
+            <select id="asset-category" class="form-control" required>
+              <option value="Smartphone">Smartphone</option>
+              <option value="Laptop">Laptop</option>
+              <option value="Home Appliance">Home Appliance</option>
+              <option value="Vehicle">Vehicle</option>
+              <option value="Electronics">Electronics</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Brand</label>
+            <input type="text" id="asset-brand" class="form-control" placeholder="e.g. Apple, Yamaha, LG">
+          </div>
+          <div class="form-group">
+            <label>Model Number</label>
+            <input type="text" id="asset-model" class="form-control" placeholder="e.g. A2918">
+          </div>
+          <div class="form-group">
+            <label>Serial Number / VIN</label>
+            <input type="text" id="asset-serial" class="form-control" placeholder="e.g. SN-9948271">
+          </div>
+          <div class="form-group">
+            <label>Vendor / Retailer</label>
+            <input type="text" id="asset-vendor" class="form-control" placeholder="e.g. Amazon, Official Store">
+          </div>
+          <div class="form-group">
+            <label>Purchase Date *</label>
+            <input type="date" id="asset-purchase-date" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>Purchase Price</label>
+            <input type="number" step="0.01" min="0" id="asset-price" class="form-control" placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label>Warranty Provider</label>
+            <input type="text" id="asset-warranty-provider" class="form-control" placeholder="e.g. Manufacturer / Extended Care">
+          </div>
+          <div class="form-group">
+            <label>Warranty Duration (Months) *</label>
+            <input type="number" min="0" max="240" id="asset-warranty-months" class="form-control" value="12" required>
+          </div>
+          <div class="form-group full">
+            <label>Warranty Terms &amp; Coverage Notes</label>
+            <input type="text" id="asset-warranty-terms" class="form-control" placeholder="e.g. Covers hardware & battery defects">
+          </div>
+          <div class="form-group full">
+            <label>Additional Notes</label>
+            <textarea id="asset-notes" class="form-control" placeholder="Any notes about this product..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-asset')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ASSET DOCUMENTS & DETAILS MODAL -->
+  <div id="modal-documents" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="doc-modal-title">Purchase Bills &amp; Warranty Documents</h3>
+        <button class="close-btn" onclick="closeModal('modal-documents')">&times;</button>
+      </div>
+      <div id="doc-asset-summary" class="claim-assist-box"></div>
+
+      <form id="doc-upload-form" onsubmit="uploadDocument(event)" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px;">
+        <input type="hidden" id="doc-asset-id">
+        <div style="flex:1;min-width:150px;">
+          <label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px;">Document Type</label>
+          <select id="doc-type" class="form-control">
+            <option value="PURCHASE_BILL">Purchase Bill / Receipt</option>
+            <option value="WARRANTY_CARD">Warranty Card / Certificate</option>
+            <option value="SERVICE_INVOICE">Service Invoice</option>
+          </select>
+        </div>
+        <div style="flex:2;min-width:200px;">
+          <label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px;">Select File (PDF, PNG, JPG)</label>
+          <input type="file" id="doc-file" class="form-control" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Upload</button>
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>File Name</th><th>Type</th><th>Uploaded</th><th style="text-align:right;">Action</th></tr>
+          </thead>
+          <tbody id="doc-list-body"></tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modal-documents')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FILE WARRANTY CLAIM MODAL (WITH CLAIM ASSISTANCE) -->
+  <div id="modal-claim" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Warranty Claim Assistance</h3>
+        <button class="close-btn" onclick="closeModal('modal-claim')">&times;</button>
+      </div>
+      <form onsubmit="saveClaim(event)">
+        <div class="form-group">
+          <label>Select Product / Asset *</label>
+          <select id="claim-asset-id" class="form-control" required onchange="updateClaimAssistBox()"></select>
+        </div>
+
+        <!-- Claim Assistance Panel showing purchase info & uploaded bills -->
+        <div id="claim-assist-preview" class="claim-assist-box"></div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Claim Date *</label>
+            <input type="date" id="claim-date" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>Authorized Service Center</label>
+            <input type="text" id="claim-center" class="form-control" placeholder="e.g. Official Brand Service Center">
+          </div>
+          <div class="form-group full">
+            <label>Issue / Defect Description *</label>
+            <textarea id="claim-issue" class="form-control" required placeholder="Describe the hardware defect or malfunction..."></textarea>
+          </div>
+          <div class="form-group">
+            <label>Estimated Coverage</label>
+            <input type="number" step="0.01" min="0" id="claim-coverage" class="form-control" value="0">
+          </div>
+          <div class="form-group">
+            <label>Initial Status</label>
+            <select id="claim-status" class="form-control">
+              <option value="SUBMITTED">Submitted</option>
+              <option value="IN_REVIEW">In Review</option>
+              <option value="APPROVED">Approved</option>
+              <option value="RESOLVED">Resolved</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-claim')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Submit Warranty Claim</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- LOG SERVICE RECORD MODAL -->
+  <div id="modal-service" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Log Service &amp; Maintenance Record</h3>
+        <button class="close-btn" onclick="closeModal('modal-service')">&times;</button>
+      </div>
+      <form onsubmit="saveServiceRecord(event)">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>Product / Asset *</label>
+            <select id="service-asset-id" class="form-control" required></select>
+          </div>
+          <div class="form-group">
+            <label>Service Date *</label>
+            <input type="date" id="service-date" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>Service Activity Type *</label>
+            <select id="service-type" class="form-control" required>
+              <option value="PERIODIC_SERVICE">Periodic Servicing</option>
+              <option value="OIL_CHANGE">Engine Oil Replacement</option>
+              <option value="CHAIN_LUBRICATION">Chain Lubrication</option>
+              <option value="CLEANING">Deep Cleaning / Filter Wash</option>
+              <option value="REPAIR">Repair</option>
+              <option value="INSPECTION">Inspection</option>
+              <option value="WARRANTY_SERVICE">Warranty Service</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Service Center / Technician</label>
+            <input type="text" id="service-provider" class="form-control" placeholder="e.g. Authorized Workshop">
+          </div>
+          <div class="form-group">
+            <label>Cost</label>
+            <input type="number" step="0.01" min="0" id="service-cost" class="form-control" value="0">
+          </div>
+          <div class="form-group full">
+            <label>Parts Replaced</label>
+            <input type="text" id="service-parts" class="form-control" placeholder="e.g. Oil filter, spark plug, cooling fan">
+          </div>
+          <div class="form-group full">
+            <label>Technician Notes</label>
+            <textarea id="service-notes" class="form-control" placeholder="Details of work completed..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-service')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Service Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CREATE MAINTENANCE SCHEDULE MODAL -->
+  <div id="modal-maintenance" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Create Customized Maintenance Schedule</h3>
+        <button class="close-btn" onclick="closeModal('modal-maintenance')">&times;</button>
+      </div>
+      <form onsubmit="saveMaintenanceSchedule(event)">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>Product / Asset *</label>
+            <select id="maint-asset-id" class="form-control" required></select>
+          </div>
+          <div class="form-group full">
+            <label>Maintenance Task Name *</label>
+            <input type="text" id="maint-task" class="form-control" required placeholder="e.g. Engine Oil Replacement, Chain Lubrication, AC Cleaning">
+          </div>
+          <div class="form-group">
+            <label>Repeat Interval (Days) *</label>
+            <input type="number" min="1" max="1095" id="maint-interval" class="form-control" value="90" required>
+          </div>
+          <div class="form-group">
+            <label>Next Due Date *</label>
+            <input type="date" id="maint-due-date" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>Remind Days Before Due</label>
+            <input type="number" min="1" max="60" id="maint-reminder-days" class="form-control" value="7">
+          </div>
+          <div class="form-group">
+            <label>Priority</label>
+            <select id="maint-priority" class="form-control">
+              <option value="HIGH">High</option>
+              <option value="MEDIUM" selected>Medium</option>
+              <option value="LOW">Low</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>Checklist / Instructions</label>
+            <textarea id="maint-notes" class="form-control" placeholder="e.g. Use 10W-40 synthetic oil..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-maintenance')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Schedule</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/js/app.js?v=2"></script>
+</body>
+</html>
+

@@ -1,0 +1,35 @@
+# Maven & Java
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.class
+*.jar
+*.war
+*.ear
+*.log
+
+# Runtime local data & uploads
+data/
+uploads/
+*.db
+*.mv.db
+*.trace.db
+
+# Environment & local overrides
+.env
+.env.*
+application-local.properties
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+nbproject/
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
